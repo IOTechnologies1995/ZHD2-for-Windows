@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Disc3, Film } from 'lucide-react';
+
 import { MediaType } from '../types';
 
 interface MediaArtProps {
@@ -9,7 +9,7 @@ interface MediaArtProps {
   className?: string;
 }
 
-export function MediaArt({ src, alt, type = 'audio', className = '' }: MediaArtProps) {
+export function MediaArt({ src, alt, className = '' }: MediaArtProps) {
   const [failed, setFailed] = useState(false);
 
   useEffect(()=>setFailed(false),[src]);
@@ -19,7 +19,7 @@ export function MediaArt({ src, alt, type = 'audio', className = '' }: MediaArtP
         className={`flex items-center justify-center bg-[var(--zhd-surface-2)] text-[var(--zhd-muted)] ${className}`}
         aria-label={alt}
       >
-        {type === 'video' ? <Film className="w-8 h-8 opacity-60" /> : <Disc3 className="w-8 h-8 opacity-60" />}
+        <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><rect width="100" height="100" fill="#101014"/><path d="M25 28H75L25 72H75" stroke="#e6007e" strokeWidth="9" fill="none" strokeLinejoin="round"/><text x="50" y="90" fill="white" textAnchor="middle" fontSize="10" letterSpacing="3">ZHD2</text></svg>
       </div>
     );
   }
