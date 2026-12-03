@@ -40,13 +40,24 @@ jobs:
       - name: Build application
         run: npm run build
 
-      - name: Package Windows portable EXEs (x64 and ARM64)
-        run: npx electron-builder --win portable --x64 --arm64 --config electron-builder.yml --publish never
+      - name: Generate ZHD2 icon
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $b=[System.Drawing.Bitmap]::new(256,256)
+          $g=[System.Drawing.Graphics]::FromImage($b)
+          $g.Clear([System.Drawing.Color]::FromArgb(15,12,20))
+          $p=[System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(230,0,126),18)
+          $g.DrawLines($p,[System.Drawing.Point[]]@([System.Drawing.Point]::new(48,55),[System.Drawing.Point]::new(205,55),[System.Drawing.Point]::new(48,201),[System.Drawing.Point]::new(205,201)))
+          $b.Save((Join-Path $PWD 'electron/icon.png'),[System.Drawing.Imaging.ImageFormat]::Png)
+          $p.Dispose();$g.Dispose();$b.Dispose()
+      - name: Package Windows installers
+        run: npx electron-builder --win nsis --x64 --arm64 --config electron-builder.yml --publish never
 
       - name: Upload Windows executables
         uses: actions/upload-artifact@v4
         with:
-          name: ZHD2-Windows-Portable
+          name: ZHD2-Windows-Installers
           path: release/*.exe
           if-no-files-found: error
           retention-days: 14
