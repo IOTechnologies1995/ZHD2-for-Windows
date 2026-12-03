@@ -29,6 +29,7 @@ import { extractFilesFromFileList, ImportedFileEntry } from './utils/folderImpor
 export default function App() {
   const [config, setConfig] = useState<ZhdConfig>(() => loadConfig());
   const [hydrated,setHydrated]=useState(false);
+  const [libraryReady,setLibraryReady]=useState(false);
   const [localItems, setLocalItems] = useState<MediaItem[]>([]);
   const [activeSection, setActiveSection] = useState<NavSection>('quickplay');
   const [importNotice, setImportNotice] = useState<string | null>(null);
@@ -75,8 +76,8 @@ export default function App() {
     const desktop=window.zhd2Desktop;
     if(desktop?.isDesktop){
       void desktop.loadConfig().then(cfg=>{if(cfg)setConfig(prev=>({...prev,...cfg}))}).finally(()=>setHydrated(true));
-      void desktop.library().then(setLocalItems).catch(e=>setImportNotice('Library scan failed: '+String(e)));
-    }else{setHydrated(true);void loadLocalMediaItems().then(setLocalItems)}
+      void desktop.library().then(setLocalItems).catch(e=>setImportNotice('Library scan failed: '+String(e))).finally(()=>setLibraryReady(true));
+    }else{setHydrated(true);void loadLocalMediaItems().then(setLocalItems).finally(()=>setLibraryReady(true))}
   },[]);
   useEffect(()=>{if(hydrated)saveConfig(config)},[config,hydrated]);
 
@@ -442,6 +443,7 @@ export default function App() {
 
   return (
     <div className="h-screen w-screen overflow-hidden flex flex-col bg-[var(--zhd-bg)] text-[var(--zhd-text)]">
+      {(!hydrated || !libraryReady) && <div role="status" aria-live="polite" className="fixed inset-0 z-[9999] bg-black text-white flex flex-col items-center justify-center gap-5"><div className="font-display text-7xl font-light tracking-tighter">ZH<span style={{color:'#e6007e'}}>D</span>2</div><div className="w-32 h-1 bg-white/15 overflow-hidden"><div className="h-full w-1/2 bg-[#e6007e] animate-pulse"/></div><div className="text-sm tracking-widest text-white/70">{!hydrated?'restoring preferences':'loading your library'}</div></div>}
       {/* Shared hidden HTMLAudioElement for music and built-in video soundtracks */}
       <audio ref={audioRef} preload="metadata" crossOrigin="anonymous" />
 
