@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('zhd2Desktop', {
+  toggleFullscreen:()=>ipcRenderer.invoke('zhd2:fullscreen'),
+  spotify:query=>ipcRenderer.invoke('zhd2:spotify',query),
   refreshMetadata:()=>ipcRenderer.invoke('zhd2:metadata-refresh'),
   metadataStatus:()=>ipcRenderer.invoke('zhd2:metadata-status'),
   onMetadataStatus:fn=>{const cb=(_e,v)=>fn(v);ipcRenderer.on('zhd2:metadata-status',cb);return ()=>ipcRenderer.removeListener('zhd2:metadata-status',cb)},
