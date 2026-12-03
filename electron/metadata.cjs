@@ -6,12 +6,12 @@ const known=s=>s&&!/^unknown( artist| album)?$/i.test(s);
 const quote=s=>'"'+String(s).replace(/[\\"]/g,'\\$&')+'"';
 const agent='ZHD2/2.2.0 ( https://github.com/IOTechnologies1995/ZHD2-for-Windows )';
 let nextRequest=0;
-async function lookup(item,dir){
+async function lookup(item,dir,force=false){
  if(item.type!=='audio'||!known(item.artist)||!item.title)return {};
  if(item.artwork&&known(item.album)&&known(item.genre)&&item.year)return {};
  const key=crypto.createHash('sha256').update(JSON.stringify([item.title,item.artist,item.album])).digest('hex');
  const file=path.join(dir,key+'.json');
- try{const cached=JSON.parse(await fs.promises.readFile(file,'utf8'));if(Date.now()-cached.time< (Object.keys(cached.patch).length?90:7)*86400000)return cached.patch}catch{}
+ try{const cached=JSON.parse(await fs.promises.readFile(file,'utf8'));if((!force||cached.patch.artwork)&&Date.now()-cached.time< (Object.keys(cached.patch).length?90:7)*86400000)return cached.patch}catch{}
  await new Promise(r=>setTimeout(r,Math.max(0,nextRequest-Date.now())));nextRequest=Date.now()+1150;
  const q='recording:'+quote(item.title)+' AND artist:'+quote(item.artist)+(known(item.album)?' AND release:'+quote(item.album):'');
  const response=await fetch('https://musicbrainz.org/ws/2/recording?fmt=json&limit=10&query='+encodeURIComponent(q),{headers:{'User-Agent':agent},signal:AbortSignal.timeout(12000)});
@@ -26,7 +26,8 @@ async function lookup(item,dir){
  if(!item.year&&/^\d{4}/.test(rel.date||''))patch.year=Number(rel.date.slice(0,4));
  if(!known(item.genre)&&r.tags?.length)patch.genre=r.tags.sort((a,b)=>b.count-a.count)[0].name;
  if(!item.artwork&&/^[a-f0-9-]{36}$/i.test(rel.id)){
- const art=await fetch('https://coverartarchive.org/release/'+rel.id+'/front-500',{headers:{'User-Agent':agent},signal:AbortSignal.timeout(15000)});
+ let art=await fetch('https://coverartarchive.org/release/'+rel.id+'/front-500',{headers:{'User-Agent':agent},signal:AbortSignal.timeout(15000)});
+ if(art.status===404&&/^[a-f0-9-]{36}$/i.test(rel['release-group']?.id||''))art=await fetch('https://coverartarchive.org/release-group/'+rel['release-group'].id+'/front-500',{headers:{'User-Agent':agent},signal:AbortSignal.timeout(15000)});
  if(art.ok&&/^image\/(jpeg|png|webp)$/.test(art.headers.get('content-type')||'')){
  const bytes=Buffer.from(await art.arrayBuffer());if(bytes.length<3000000)patch.artwork='data:'+art.headers.get('content-type')+';base64,'+bytes.toString('base64');
  }else if(art.status!==404)throw Error('Cover art '+art.status);
