@@ -494,7 +494,7 @@ export default function App() {
 
       {metadataStatus.running&&<button onClick={()=>setActiveSection('customize')} className="text-left px-6 py-1 text-xs bg-[var(--zhd-surface)]">Retrieving metadata · {metadataStatus.processed}/{metadataStatus.total} tracks</button>}
       {/* Main Viewport Workspace */}
-      <main className="flex-1 min-h-0 overflow-hidden">
+      <main className="flex-1 min-h-0 overflow-hidden"><div key={activeSection} className="zhd-page-enter h-full min-h-0">
         {activeSection === 'quickplay' && (
           <QuickplayHub
             mediaItems={mediaItems}
@@ -579,7 +579,7 @@ export default function App() {
             onLaunchScreensaver={() => setScreensaverActive(true)}
           />
         )}
-      </main>
+      </div></main>
 
       {activeSection==='now-playing'&&currentItem.type==='audio'&&<div className="flex gap-4 px-6 py-2 text-xs items-center"><span className="text-[var(--zhd-muted)]">Discover on Spotify:</span><button onClick={()=>spotifySearch(currentItem.artist+' '+currentItem.title)}>song</button><button onClick={()=>spotifySearch(currentItem.artist)}>artist</button><button onClick={()=>spotifySearch(currentItem.artist+' '+currentItem.album)}>album</button></div>}
       {/* Persistent Zune HD Transport Bar */}
