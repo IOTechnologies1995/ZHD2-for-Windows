@@ -140,7 +140,7 @@ ipcMain.handle('zhd2:select-folder', async (_event, title) => {
 ipcMain.handle('zhd2:save-config', async (_event, config) => {
   try {
     ensureConfigDir();
-    fs.writeFileSync(CONFIG_FILE+'.tmp', JSON.stringify(config, null, 2), 'utf8'); fs.renameSync(CONFIG_FILE+'.tmp',CONFIG_FILE);
+    fs.writeFileSync(CONFIG_FILE+'.tmp', JSON.stringify(config, null, 2), 'utf8'); fs.renameSync(CONFIG_FILE+'.tmp',CONFIG_FILE); if(config.onlineMetadata===false)enrichmentGeneration++;
     return { ok: true, path: CONFIG_FILE };
   } catch (err) {
     return { ok: false, error: String(err) };
@@ -189,6 +189,10 @@ ipcMain.handle('zhd2:scan-media-folder', async (_event, folderPath) => {
 function readLibrary(){try{return JSON.parse(fs.readFileSync(libraryFile,'utf8'))}catch{return {folders:[app.getPath('music'),app.getPath('videos')],excluded:[]}}}
 function writeLibrary(value){ensureConfigDir();fs.writeFileSync(libraryFile+'.tmp',JSON.stringify(value));fs.renameSync(libraryFile+'.tmp',libraryFile)}
 let scanQueue=Promise.resolve();
+let enrichmentGeneration=0;
+const {lookup}=require('./metadata.cjs');
+async function enrich(items,generation){for(const item of items){if(generation!==enrichmentGeneration||!mainWindow||mainWindow.isDestroyed())return;try{const patch=await lookup(item,path.join(CONFIG_DIR,'metadata-cache'));if(generation===enrichmentGeneration&&Object.keys(patch).length&&mainWindow&&!mainWindow.isDestroyed())mainWindow.webContents.send('zhd2:metadata',{id:item.id,patch})}catch{}}}
+
 async function scanLibrary(add){
  const state=readLibrary();if(add&&!state.folders.includes(add))state.folders.push(add);writeLibrary(state);
  const {parseFile}=await import('music-metadata');const found=[];const seen=new Set();
@@ -202,5 +206,5 @@ async function scanLibrary(add){
  }}
  for(const dir of state.folders)await walk(dir);return found;
 }
-ipcMain.handle('zhd2:library',(_e,add)=>{const next=scanQueue.then(()=>scanLibrary(typeof add==='string'?add:null));scanQueue=next.catch(()=>{});return next});
+ipcMain.handle('zhd2:library',(_e,add)=>{const next=scanQueue.then(()=>scanLibrary(typeof add==='string'?add:null));scanQueue=next.catch(()=>{});return next.then(items=>{const generation=++enrichmentGeneration;setTimeout(()=>{try{if(JSON.parse(fs.readFileSync(CONFIG_FILE,'utf8')).onlineMetadata===false)return}catch{}void enrich(items,generation)},1000);return items})});
 ipcMain.handle('zhd2:exclude',(_e,id)=>{const state=readLibrary();if(!state.excluded.includes(id))state.excluded.push(id);writeLibrary(state);media.delete(id)});
