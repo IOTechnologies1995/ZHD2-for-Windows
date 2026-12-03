@@ -28,6 +28,8 @@ import { extractFilesFromFileList, ImportedFileEntry } from './utils/folderImpor
 
 export default function App() {
   const [config, setConfig] = useState<ZhdConfig>(() => loadConfig());
+  const [metadataStatus,setMetadataStatus]=useState<import('./types').MetadataStatus>({running:false,total:0,processed:0,updated:0,incomplete:0,errors:0,current:''});
+  useEffect(()=>{const d=window.zhd2Desktop;if(!d)return;const off=d.onMetadataStatus(setMetadataStatus);void d.metadataStatus().then(setMetadataStatus);return off},[]);
   const [hydrated,setHydrated]=useState(false);
   const [libraryReady,setLibraryReady]=useState(false);
   const [localItems, setLocalItems] = useState<MediaItem[]>([]);
@@ -485,6 +487,7 @@ export default function App() {
         </div>
       )}
 
+      {metadataStatus.running&&<button onClick={()=>setActiveSection('customize')} className="text-left px-6 py-1 text-xs bg-[var(--zhd-surface)]">Retrieving metadata · {metadataStatus.processed}/{metadataStatus.total} tracks</button>}
       {/* Main Viewport Workspace */}
       <main className="flex-1 min-h-0 overflow-hidden">
         {activeSection === 'quickplay' && (
@@ -563,6 +566,8 @@ export default function App() {
 
         {activeSection === 'customize' && (
           <CustomizeView
+            metadataStatus={metadataStatus}
+            onRefreshMetadata={()=>{void window.zhd2Desktop?.refreshMetadata()}}
             config={config}
             onUpdateConfig={updateConfig}
             onLaunchScreensaver={() => setScreensaverActive(true)}
