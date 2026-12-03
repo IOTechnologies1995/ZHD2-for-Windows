@@ -60,6 +60,7 @@ export interface EqPreset {
 }
 
 export interface ZhdConfig {
+  onlineMetadata?: boolean;
   visualStyle?: 'hd' | 'classic' | 'metro';
   colorSchemeId: string;
   surfaceMode: SurfaceMode;
@@ -77,6 +78,7 @@ export interface ZhdConfig {
 }
 
 export interface Zhd2DesktopBridge {
+  onMetadata: (fn: (value: {id:string;patch:Partial<MediaItem>})=>void)=>()=>void;
   library: (folder?: string) => Promise<MediaItem[]>;
   exclude: (id: string) => Promise<void>;
   isDesktop: boolean;
