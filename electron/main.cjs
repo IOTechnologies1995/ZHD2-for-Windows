@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain } = require('electron');
+const { shell, app, BrowserWindow, dialog, ipcMain } = require('electron');
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
@@ -237,3 +237,6 @@ async function scanLibrary(add){
 }
 ipcMain.handle('zhd2:library',(_e,add)=>{const next=scanQueue.then(()=>scanLibrary(typeof add==='string'?add:null));scanQueue=next.catch(()=>{});return next.then(items=>{lastItems=items;setTimeout(()=>{if(lastItems===items&&enabled())scheduleMetadata(items)},1000);return items})});
 ipcMain.handle('zhd2:exclude',(_e,id)=>{const state=readLibrary();if(!state.excluded.includes(id))state.excluded.push(id);writeLibrary(state);media.delete(id)});
+
+ipcMain.handle('zhd2:fullscreen',()=>{if(!mainWindow||mainWindow.isDestroyed())return false;mainWindow.setFullScreen(!mainWindow.isFullScreen());return mainWindow.isFullScreen()});
+ipcMain.handle('zhd2:spotify',(_e,query)=>{if(typeof query!=='string'||!query.trim()||query.length>500)return;return shell.openExternal('https://open.spotify.com/search/'+encodeURIComponent(query))});
