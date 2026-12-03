@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('zhd2Desktop', {
+  onMetadata: (fn) => {const cb=(_e,value)=>fn(value);ipcRenderer.on('zhd2:metadata',cb);return ()=>ipcRenderer.removeListener('zhd2:metadata',cb)},
   library: (folder) => ipcRenderer.invoke('zhd2:library', folder),
   exclude: (id) => ipcRenderer.invoke('zhd2:exclude', id),
   isDesktop: true,
