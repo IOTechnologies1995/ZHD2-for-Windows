@@ -335,6 +335,9 @@ export default function App() {
     };
   }, [activeSection, config.screensaverTimeoutSec, screensaverActive, currentItem.type, isPlaying]);
 
+  const toggleFullscreen=useCallback(()=>{if(window.zhd2Desktop)void window.zhd2Desktop.toggleFullscreen();else if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen()},[]);
+  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='F11'){e.preventDefault();toggleFullscreen()}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[toggleFullscreen]);
+  const spotifySearch=(query:string)=>{if(window.zhd2Desktop)void window.zhd2Desktop.spotify(query);else window.open('https://open.spotify.com/search/'+encodeURIComponent(query),'_blank','noopener,noreferrer')};
   // Global keyboard shortcuts (Space to play/pause when not typing in an input)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -466,6 +469,7 @@ export default function App() {
 
       {/* Top 3-Zone Navigation Bar */}
       <TopBar
+        onFullscreen={toggleFullscreen}
         activeSection={activeSection}
         onNavigate={setActiveSection}
         onTriggerFolderImport={handleTriggerFolderImport}
@@ -527,6 +531,7 @@ export default function App() {
           />
         )}
 
+        {activeSection === 'about' && <div className="h-full overflow-auto p-12 max-w-4xl"><h1 className="text-6xl font-light">about ZHD2</h1><p className="mt-5 text-xl">ZHD2 Media Player · Heritage Update · 2.3.0</p><p className="mt-3 text-[var(--zhd-muted)]">An independent Windows media player inspired by Zune and Metro. Not affiliated with Microsoft or Spotify.</p><blockquote className="mt-12 text-3xl font-light leading-relaxed">“The Zune was released in 2006 with the hope of creating a ecosystem for likeminded music lovers. Unfortunately that idea was scrapped only five years later. This software was created to show that the love for that hope is still alive! #jointhesocial - IO TechTronix (2026)”</blockquote></div>}
         {activeSection === 'now-playing' && (
           <NowPlayingView
             currentItem={currentItem}
@@ -576,6 +581,7 @@ export default function App() {
         )}
       </main>
 
+      {activeSection==='now-playing'&&currentItem.type==='audio'&&<div className="flex gap-4 px-6 py-2 text-xs items-center"><span className="text-[var(--zhd-muted)]">Discover on Spotify:</span><button onClick={()=>spotifySearch(currentItem.artist+' '+currentItem.title)}>song</button><button onClick={()=>spotifySearch(currentItem.artist)}>artist</button><button onClick={()=>spotifySearch(currentItem.artist+' '+currentItem.album)}>album</button></div>}
       {/* Persistent Zune HD Transport Bar */}
       <TransportBar
         currentItem={currentItem}
