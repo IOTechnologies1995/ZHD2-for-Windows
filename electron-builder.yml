@@ -6,6 +6,7 @@ directories:
   buildResources: electron
 files:
   - dist/**/*
+  - electron/metadata.cjs
   - electron/main.cjs
   - electron/preload.cjs
   - package.json
