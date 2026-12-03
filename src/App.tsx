@@ -28,6 +28,7 @@ import { extractFilesFromFileList, ImportedFileEntry } from './utils/folderImpor
 
 export default function App() {
   const [config, setConfig] = useState<ZhdConfig>(() => loadConfig());
+  const [hydrated,setHydrated]=useState(false);
   const [localItems, setLocalItems] = useState<MediaItem[]>([]);
   const [activeSection, setActiveSection] = useState<NavSection>('quickplay');
   const [importNotice, setImportNotice] = useState<string | null>(null);
@@ -70,27 +71,19 @@ export default function App() {
     input.setAttribute('directory', '');
   }, []);
 
-  // Hydrate persisted local IndexedDB media files & Electron config on mount
   useEffect(() => {
-    void loadLocalMediaItems().then((items) => {
-      if (items.length > 0) setLocalItems(items);
-    });
-
-    if (window.zhd2Desktop?.isDesktop) {
-      void window.zhd2Desktop.loadConfig().then((desktopCfg) => {
-        if (desktopCfg) setConfig((prev) => ({ ...prev, ...desktopCfg }));
-      });
-    }
-  }, []);
-
-  // Persist config changes
-  useEffect(() => {
-    saveConfig(config);
-  }, [config]);
+    const desktop=window.zhd2Desktop;
+    if(desktop?.isDesktop){
+      void desktop.loadConfig().then(cfg=>{if(cfg)setConfig(prev=>({...prev,...cfg}))}).finally(()=>setHydrated(true));
+      void desktop.library().then(setLocalItems).catch(e=>setImportNotice('Library scan failed: '+String(e)));
+    }else{setHydrated(true);void loadLocalMediaItems().then(setLocalItems)}
+  },[]);
+  useEffect(()=>{if(hydrated)saveConfig(config)},[config,hydrated]);
 
   // Apply Zune/Metro Theme CSS Custom Properties and dark/light class
   useEffect(() => {
     const root = document.documentElement;
+    root.dataset.visualStyle=config.visualStyle||'hd';
     if (config.surfaceMode === 'dark') {
       root.classList.add('dark');
     } else {
@@ -109,7 +102,7 @@ export default function App() {
       root.style.removeProperty('--zhd-bg');
       root.style.removeProperty('--zhd-surface');
     }
-  }, [config.surfaceMode, config.cornerStyle, scheme]);
+  }, [config.surfaceMode, config.cornerStyle, config.visualStyle, scheme]);
 
   // Keep Web Audio 10-Band EQ synced with state
   useEffect(() => {
@@ -314,7 +307,7 @@ export default function App() {
       lastActivityRef.current = Date.now();
     };
 
-    window.addEventListener('mousemove', resetIdle);
+    window.addEventListener('pointermove', resetIdle);
     window.addEventListener('mousedown', resetIdle);
     window.addEventListener('keydown', resetIdle);
     window.addEventListener('touchstart', resetIdle);
@@ -329,7 +322,7 @@ export default function App() {
     }, 500);
 
     return () => {
-      window.removeEventListener('mousemove', resetIdle);
+      window.removeEventListener('pointermove', resetIdle);
       window.removeEventListener('mousedown', resetIdle);
       window.removeEventListener('keydown', resetIdle);
       window.removeEventListener('touchstart', resetIdle);
@@ -393,12 +386,16 @@ export default function App() {
   );
 
   const handleTriggerFolderImport = useCallback(() => {
-    folderInputRef.current?.click();
-  }, []);
+    const desktop=window.zhd2Desktop;
+    if(!desktop?.isDesktop){folderInputRef.current?.click();return}
+    void desktop.selectFolder('Add media library folder').then(async folder=>{
+      if(!folder)return;showImportNotice('Scanning media library…');const items=await desktop.library(folder);setLocalItems(prev=>[...items,...prev.filter(i=>!i.id.startsWith('native-'))]);showImportNotice('Library contains '+items.length+' indexed media files');
+    }).catch(e=>showImportNotice('Folder scan failed: '+String(e)));
+  }, [showImportNotice]);
 
   const handleDeleteLocalItem = useCallback(
     (id: string) => {
-      void deleteLocalMediaItem(id);
+      if(id.startsWith('native-'))void window.zhd2Desktop?.exclude(id);else void deleteLocalMediaItem(id);
       setLocalItems((prev) => prev.filter((item) => item.id !== id));
       if (currentId === id) {
         setCurrentId(BUILTIN_MEDIA[0].id);
