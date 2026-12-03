@@ -2,6 +2,7 @@ import { NavSection } from '../types';
 
 interface TopBarProps {
   activeSection: NavSection;
+  onFullscreen:()=>void;
   onNavigate: (section: NavSection) => void;
   onTriggerFolderImport: () => void;
 }
@@ -12,10 +13,12 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string }> = [
   { id: 'now-playing', label: 'Now Playing' },
   { id: 'equalizer', label: 'Equalizer' },
   { id: 'customize', label: 'Customize' },
+  { id: 'about', label: 'About' },
 ];
 
 export function TopBar({
   activeSection,
+  onFullscreen,
   onNavigate,
   onTriggerFolderImport,
 }: TopBarProps) {
@@ -59,7 +62,7 @@ export function TopBar({
       </nav>
 
       {/* Zone 3: 1 Primary Action */}
-      <div className="shrink-0">
+      <div className="shrink-0 flex items-center gap-3"><button type="button" onClick={onFullscreen} className="text-xs" title="Toggle fullscreen (F11)">Full screen</button>
         <button
           type="button"
           onClick={onTriggerFolderImport}
