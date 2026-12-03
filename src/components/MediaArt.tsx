@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Disc3, Film } from 'lucide-react';
 import { MediaType } from '../types';
 
@@ -12,6 +12,7 @@ interface MediaArtProps {
 export function MediaArt({ src, alt, type = 'audio', className = '' }: MediaArtProps) {
   const [failed, setFailed] = useState(false);
 
+  useEffect(()=>setFailed(false),[src]);
   if (failed || !src) {
     return (
       <div
