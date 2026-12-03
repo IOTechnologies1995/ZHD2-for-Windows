@@ -2,8 +2,15 @@ const { app, BrowserWindow, dialog, ipcMain } = require('electron');
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
+const { randomBytes, createHash } = require('crypto');
+const { pipeline } = require('stream');
+const media = new Map();
+const token = randomBytes(24).toString('hex');
+let baseURL;
+
 
 const CONFIG_DIR = path.join(app.getPath('appData'), 'ZHD2');
+const libraryFile=path.join(CONFIG_DIR,'library.json');
 const CONFIG_FILE = path.join(CONFIG_DIR, 'config.json');
 const DIST_DIR = path.join(__dirname, '..', 'dist');
 const AUDIO_EXTS = new Set(['.mp3', '.flac', '.wav', '.ogg', '.m4a', '.aac']);
@@ -37,10 +44,19 @@ function startDistServer() {
   return new Promise((resolve) => {
     staticServer = http.createServer((req, res) => {
       const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
-      const relPath = decodeURIComponent(reqUrl.pathname).replace(/^\/+/, '');
+      if(reqUrl.pathname.startsWith('/media/')){
+ const entry=media.get(reqUrl.pathname.split('/').pop());
+ if(reqUrl.searchParams.get('token')!==token||!entry){res.writeHead(404);return res.end()}
+ try{const size=fs.statSync(entry.path).size;const range=req.headers.range;let start=0,end=size-1;
+ if(range){const m=/^bytes=(\d+)-(\d*)$/.exec(range);if(!m){res.writeHead(416);return res.end()}start=Number(m[1]);end=m[2]?Math.min(Number(m[2]),end):end;if(start>end){res.writeHead(416);return res.end()}}
+ const types={'.mp3':'audio/mpeg','.flac':'audio/flac','.wav':'audio/wav','.ogg':'audio/ogg','.opus':'audio/ogg','.m4a':'audio/mp4','.aac':'audio/aac','.mp4':'video/mp4','.webm':'video/webm','.mkv':'video/x-matroska','.mov':'video/quicktime'};
+ res.writeHead(range?206:200,{'Content-Type':types[entry.ext]||'application/octet-stream','Accept-Ranges':'bytes','Content-Length':end-start+1,...(range?{'Content-Range':'bytes '+start+'-'+end+'/'+size}:{})});pipeline(fs.createReadStream(entry.path,{start,end}),res,()=>{});return;
+ }catch{res.writeHead(404);return res.end()}
+ }
+ const relPath = decodeURIComponent(reqUrl.pathname).replace(/^\/+/, '');
       let filePath = path.join(DIST_DIR, relPath || 'index.html');
 
-      if (!filePath.startsWith(DIST_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      if (!path.resolve(filePath).startsWith(path.resolve(DIST_DIR)+path.sep) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
         filePath = path.join(DIST_DIR, 'index.html');
       }
 
@@ -51,7 +67,7 @@ function startDistServer() {
 
     staticServer.listen(0, '127.0.0.1', () => {
       const address = staticServer.address();
-      resolve(`http://127.0.0.1:${address.port}`);
+      baseURL=`http://127.0.0.1:${address.port}`; resolve(baseURL);
     });
   });
 }
@@ -70,6 +86,7 @@ async function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      backgroundThrottling: false,
     },
   });
 
@@ -123,7 +140,7 @@ ipcMain.handle('zhd2:select-folder', async (_event, title) => {
 ipcMain.handle('zhd2:save-config', async (_event, config) => {
   try {
     ensureConfigDir();
-    fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2), 'utf8');
+    fs.writeFileSync(CONFIG_FILE+'.tmp', JSON.stringify(config, null, 2), 'utf8'); fs.renameSync(CONFIG_FILE+'.tmp',CONFIG_FILE);
     return { ok: true, path: CONFIG_FILE };
   } catch (err) {
     return { ok: false, error: String(err) };
@@ -168,3 +185,22 @@ ipcMain.handle('zhd2:scan-media-folder', async (_event, folderPath) => {
   walk(folderPath, 0);
   return found;
 });
+
+function readLibrary(){try{return JSON.parse(fs.readFileSync(libraryFile,'utf8'))}catch{return {folders:[app.getPath('music'),app.getPath('videos')],excluded:[]}}}
+function writeLibrary(value){ensureConfigDir();fs.writeFileSync(libraryFile+'.tmp',JSON.stringify(value));fs.renameSync(libraryFile+'.tmp',libraryFile)}
+let scanQueue=Promise.resolve();
+async function scanLibrary(add){
+ const state=readLibrary();if(add&&!state.folders.includes(add))state.folders.push(add);writeLibrary(state);
+ const {parseFile}=await import('music-metadata');const found=[];const seen=new Set();
+ async function walk(dir){let entries;try{entries=await fs.promises.readdir(dir,{withFileTypes:true})}catch{return}
+ for(const e of entries){const file=path.join(dir,e.name);if(e.isSymbolicLink())continue;if(e.isDirectory()){await walk(file);continue}const ext=path.extname(file).toLowerCase();if(!e.isFile()||(!AUDIO_EXTS.has(ext)&&!VIDEO_EXTS.has(ext)&&ext!=='.opus'))continue;
+ const id='native-'+createHash('sha256').update(file.toLowerCase()).digest('hex');if(seen.has(id)||state.excluded.includes(id))continue;seen.add(id);
+ try{const stat=await fs.promises.stat(file);let m;try{m=await parseFile(file,{duration:true})}catch{}const c=m?.common||{},f=m?.format||{},pic=c.picture?.[0];const type=VIDEO_EXTS.has(ext)?'video':'audio';const name=path.basename(file,ext);const parts=name.split(' - ');media.set(id,{path:file,ext});
+ const artwork=pic&&/^image\/(jpeg|png|webp|gif)$/.test(pic.format)&&pic.data.length<3000000?'data:'+pic.format+';base64,'+Buffer.from(pic.data).toString('base64'):'';
+ found.push({id,title:c.title|| (parts.length>1?parts.slice(1).join(' - '):name),artist:c.artist||(parts.length>1?parts[0]:'Unknown artist'),album:c.album||'Unknown album',genre:c.genre?.join(', ')||'Unknown',year:c.year||0,duration:f.duration||0,type,format:ext.slice(1).toUpperCase(),bitrate:f.bitrate?Math.round(f.bitrate/1000)+' kbps':'Unknown',artwork,source:'local',objectUrl:baseURL+'/media/'+id+'?token='+token,fileName:e.name,fileSize:stat.size,folderName:path.basename(dir),addedAt:stat.mtimeMs});
+ }catch{}
+ }}
+ for(const dir of state.folders)await walk(dir);return found;
+}
+ipcMain.handle('zhd2:library',(_e,add)=>{const next=scanQueue.then(()=>scanLibrary(typeof add==='string'?add:null));scanQueue=next.catch(()=>{});return next});
+ipcMain.handle('zhd2:exclude',(_e,id)=>{const state=readLibrary();if(!state.excluded.includes(id))state.excluded.push(id);writeLibrary(state);media.delete(id)});
