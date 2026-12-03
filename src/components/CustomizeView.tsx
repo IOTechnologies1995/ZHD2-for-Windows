@@ -15,6 +15,8 @@ const SCREENSAVER_MODES: Array<{
   name: string;
   desc: string;
 }> = [
+  {id:'heritage-desktop',name:'Zune Desktop Heritage',desc:'Animated wall of album covers with rotating featured artwork.'},
+  {id:'heritage-hd',name:'Zune HD Heritage',desc:'Sweeping typography and floating album artwork on black.'},
   {
     id: 'album-mosaic',
     name: 'Zune Album Mosaic',
