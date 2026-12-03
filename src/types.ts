@@ -60,6 +60,7 @@ export interface EqPreset {
 }
 
 export interface ZhdConfig {
+  livingArtwork?: boolean;
   onlineMetadata?: boolean;
   visualStyle?: 'hd' | 'classic' | 'metro';
   colorSchemeId: string;
