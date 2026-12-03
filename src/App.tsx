@@ -443,7 +443,8 @@ export default function App() {
   }, []);
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[var(--zhd-bg)] text-[var(--zhd-text)]">
+    <div className={`zhd-shell h-screen w-screen overflow-hidden flex flex-col bg-[var(--zhd-bg)] text-[var(--zhd-text)] ${config.livingArtwork!==false && isPlaying && currentItem.artwork ? "zhd-living" : ""}`}>
+      {config.livingArtwork!==false && isPlaying && currentItem.artwork && <div className="zhd-living-backdrop" aria-hidden="true"><img key={currentItem.artwork} src={currentItem.artwork} alt="" /><div className="zhd-living-shade"/></div>}
       {(!hydrated || !libraryReady) && <div role="status" aria-live="polite" className="fixed inset-0 z-[9999] bg-black text-white flex flex-col items-center justify-center gap-5"><div className="font-display text-7xl font-light tracking-tighter">ZH<span style={{color:'#e6007e'}}>D</span>2</div><div className="w-32 h-1 bg-white/15 overflow-hidden"><div className="h-full w-1/2 bg-[#e6007e] animate-pulse"/></div><div className="text-sm tracking-widest text-white/70">{!hydrated?'restoring preferences':'loading your library'}</div></div>}
       {/* Shared hidden HTMLAudioElement for music and built-in video soundtracks */}
       <audio ref={audioRef} preload="metadata" crossOrigin="anonymous" />
