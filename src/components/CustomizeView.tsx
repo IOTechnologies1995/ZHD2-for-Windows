@@ -3,6 +3,8 @@ import { COLOR_SCHEMES } from '../data/themes';
 import { CornerStyle, ScreensaverMode, SurfaceMode, ZhdConfig } from '../types';
 
 interface CustomizeViewProps {
+  metadataStatus:import('../types').MetadataStatus;
+  onRefreshMetadata:()=>void;
   config: ZhdConfig;
   onUpdateConfig: (patch: Partial<ZhdConfig>) => void;
   onLaunchScreensaver: () => void;
@@ -46,6 +48,8 @@ const TIMEOUT_OPTIONS = [
 
 export function CustomizeView({
   config,
+  metadataStatus,
+  onRefreshMetadata,
   onUpdateConfig,
   onLaunchScreensaver,
 }: CustomizeViewProps) {
@@ -65,6 +69,7 @@ export function CustomizeView({
         <section className="flex flex-col gap-4"><h2 className="font-display text-3xl font-light">visual experience</h2><div className="grid grid-cols-3 gap-4">{([{id:'hd',name:'Zune HD',desc:'OLED black and oversized typography'},{id:'classic',name:'Zune 30GB',desc:'Warm gradients and classic controls'},{id:'metro',name:'Windows 8',desc:'Bold Metro panels and panoramic typography'}] as const).map(v=><button key={v.id} onClick={()=>onUpdateConfig({visualStyle:v.id})} className="p-6 text-left border border-[var(--zhd-border)] bg-[var(--zhd-surface)]"><div className="text-2xl">{v.name}</div><p className="text-sm mt-2">{v.desc}</p>{(config.visualStyle||'hd')===v.id&&<Check className="mt-3 text-[var(--zhd-accent)]"/>}</button>)}</div></section>
         <section className="border-t border-[var(--zhd-border)] pt-5"><label className="flex items-center gap-3"><input type="checkbox" checked={config.onlineMetadata!==false} onChange={e=>onUpdateConfig({onlineMetadata:e.target.checked})}/><span>Retrieve missing music metadata and artwork online</span></label><p className="text-xs text-[var(--zhd-muted)] mt-2">Sends track title, artist and album to MusicBrainz and retrieves cover artwork. No media files are uploaded. Changes apply on the next library scan.</p></section>
         <section className="border-t border-[var(--zhd-border)] pt-5"><label className="flex items-center gap-3"><input type="checkbox" checked={config.livingArtwork!==false} onChange={e=>onUpdateConfig({livingArtwork:e.target.checked})}/><span>Living Artwork</span></label><p className="text-xs text-[var(--zhd-muted)] mt-2">Let the playing album fill the background behind translucent menus.</p></section>
+        <section className="border-t border-[var(--zhd-border)] pt-5 flex flex-col gap-3"><h2 className="text-3xl font-light">metadata manager</h2><p role="status">{metadataStatus.running?'Retrieving metadata…':metadataStatus.total?'Last pass finished':'Waiting for library'} · {metadataStatus.processed}/{metadataStatus.total} tracks</p><progress className="w-full accent-[var(--zhd-accent)]" max={metadataStatus.total||1} value={metadataStatus.processed}/><p className="text-sm truncate">{metadataStatus.current}</p><div className="grid grid-cols-3 gap-4">{[['Updated',metadataStatus.updated],['Still incomplete',metadataStatus.incomplete],['Lookup errors',metadataStatus.errors]].map(([label,n])=><div key={label} className="p-4 bg-[var(--zhd-surface)]"><div className="text-3xl">{n}</div><div className="text-xs">{label}</div></div>)}</div><button disabled={!window.zhd2Desktop||metadataStatus.running||config.onlineMetadata===false} onClick={onRefreshMetadata} className="self-start px-5 py-3 bg-[var(--zhd-accent)] text-[var(--zhd-accent-fg)] disabled:opacity-40">Refresh missing metadata</button><p className="text-xs">Incomplete tracks may lack reliable tags or available artwork. Existing tags are preserved.</p></section>
         {/* Section 1: Accent Color Schemes */}
         <section className="flex flex-col gap-4">
           <div>
