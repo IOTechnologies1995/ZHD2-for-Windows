@@ -78,7 +78,11 @@ export interface ZhdConfig {
   recentIds: string[];
 }
 
+export interface MetadataStatus {running:boolean;total:number;processed:number;updated:number;incomplete:number;errors:number;current:string}
 export interface Zhd2DesktopBridge {
+  refreshMetadata:()=>Promise<boolean>;
+  metadataStatus:()=>Promise<MetadataStatus>;
+  onMetadataStatus:(fn:(status:MetadataStatus)=>void)=>()=>void;
   onMetadata: (fn: (value: {id:string;patch:Partial<MediaItem>})=>void)=>()=>void;
   library: (folder?: string) => Promise<MediaItem[]>;
   exclude: (id: string) => Promise<void>;
