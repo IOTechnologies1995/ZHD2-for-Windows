@@ -60,6 +60,7 @@ export interface EqPreset {
 }
 
 export interface ZhdConfig {
+  visualStyle?: 'hd' | 'classic' | 'metro';
   colorSchemeId: string;
   surfaceMode: SurfaceMode;
   cornerStyle: CornerStyle;
@@ -76,6 +77,8 @@ export interface ZhdConfig {
 }
 
 export interface Zhd2DesktopBridge {
+  library: (folder?: string) => Promise<MediaItem[]>;
+  exclude: (id: string) => Promise<void>;
   isDesktop: boolean;
   platform: string;
   selectFolder: (title: string) => Promise<string | null>;
