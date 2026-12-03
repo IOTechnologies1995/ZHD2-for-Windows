@@ -140,7 +140,7 @@ ipcMain.handle('zhd2:select-folder', async (_event, title) => {
 ipcMain.handle('zhd2:save-config', async (_event, config) => {
   try {
     ensureConfigDir();
-    fs.writeFileSync(CONFIG_FILE+'.tmp', JSON.stringify(config, null, 2), 'utf8'); fs.renameSync(CONFIG_FILE+'.tmp',CONFIG_FILE); if(config.onlineMetadata===false)enrichmentGeneration++;
+    fs.writeFileSync(CONFIG_FILE+'.tmp', JSON.stringify(config, null, 2), 'utf8'); fs.renameSync(CONFIG_FILE+'.tmp',CONFIG_FILE); if(config.onlineMetadata===false){enrichmentGeneration++;publish({...metadataStatus,running:false,current:''})}
     return { ok: true, path: CONFIG_FILE };
   } catch (err) {
     return { ok: false, error: String(err) };
@@ -191,7 +191,36 @@ function writeLibrary(value){ensureConfigDir();fs.writeFileSync(libraryFile+'.tm
 let scanQueue=Promise.resolve();
 let enrichmentGeneration=0;
 const {lookup}=require('./metadata.cjs');
-async function enrich(items,generation){for(const item of items){if(generation!==enrichmentGeneration||!mainWindow||mainWindow.isDestroyed())return;try{const patch=await lookup(item,path.join(CONFIG_DIR,'metadata-cache'));if(generation===enrichmentGeneration&&Object.keys(patch).length&&mainWindow&&!mainWindow.isDestroyed())mainWindow.webContents.send('zhd2:metadata',{id:item.id,patch})}catch{}}}
+let lastItems=[], metadataQueue=Promise.resolve();
+let metadataStatus={running:false,total:0,processed:0,updated:0,incomplete:0,errors:0,current:''};
+function publish(status){metadataStatus=status;if(mainWindow&&!mainWindow.isDestroyed())mainWindow.webContents.send('zhd2:metadata-status',status)}
+function enabled(){try{return JSON.parse(fs.readFileSync(CONFIG_FILE,'utf8')).onlineMetadata!==false}catch{return true}}
+function scheduleMetadata(items,force=false){
+ const generation=++enrichmentGeneration;
+ const tracks=items.filter(i=>i.type==='audio');
+ publish({running:true,total:tracks.length,processed:0,updated:0,incomplete:0,errors:0,current:''});
+ metadataQueue=metadataQueue.catch(()=>{}).then(async()=>{
+ if(generation!==enrichmentGeneration)return;
+ if(!enabled()){publish({...metadataStatus,running:false});return}
+ const covers=new Map();
+ for(const item of tracks){if(item.artwork&&item.album!=='Unknown album')covers.set(JSON.stringify([item.artist,item.album]),item.artwork)}
+ for(const item of tracks){
+ if(generation!==enrichmentGeneration||!mainWindow||mainWindow.isDestroyed())return;
+ publish({...metadataStatus,current:item.artist+' / '+item.title});
+ let patch={},error=false;
+ const key=JSON.stringify([item.artist,item.album]);
+ if(!item.artwork&&item.album!=='Unknown album'&&covers.has(key))patch.artwork=covers.get(key);
+ try{let result;for(let attempt=0;attempt<2;attempt++){try{result=await lookup({...item,...patch},path.join(CONFIG_DIR,'metadata-cache'),force);break}catch(e){if(attempt||generation!==enrichmentGeneration)throw e;await new Promise(r=>setTimeout(r,3000))}}Object.assign(patch,result)}catch{error=true}
+ if(generation!==enrichmentGeneration||!mainWindow||mainWindow.isDestroyed())return;
+ const merged={...item,...patch};if(merged.artwork&&merged.album!=='Unknown album')covers.set(JSON.stringify([merged.artist,merged.album]),merged.artwork);
+ if(Object.keys(patch).length){mainWindow.webContents.send('zhd2:metadata',{id:item.id,patch});Object.assign(item,patch)}
+ publish({...metadataStatus,processed:metadataStatus.processed+1,updated:metadataStatus.updated+Number(Object.keys(patch).length>0),incomplete:metadataStatus.incomplete+Number(!merged.artwork||!merged.year||/^Unknown/i.test(merged.album)||/^Unknown/i.test(merged.genre)||/^Unknown/i.test(merged.artist)),errors:metadataStatus.errors+Number(error)});
+ }
+ if(generation===enrichmentGeneration)publish({...metadataStatus,running:false,current:''});
+ });
+}
+ipcMain.handle('zhd2:metadata-refresh',()=>{if(!enabled()||metadataStatus.running)return false;scheduleMetadata(lastItems,true);return true});
+ipcMain.handle('zhd2:metadata-status',()=>metadataStatus);
 
 async function scanLibrary(add){
  const state=readLibrary();if(add&&!state.folders.includes(add))state.folders.push(add);writeLibrary(state);
@@ -206,5 +235,5 @@ async function scanLibrary(add){
  }}
  for(const dir of state.folders)await walk(dir);return found;
 }
-ipcMain.handle('zhd2:library',(_e,add)=>{const next=scanQueue.then(()=>scanLibrary(typeof add==='string'?add:null));scanQueue=next.catch(()=>{});return next.then(items=>{const generation=++enrichmentGeneration;setTimeout(()=>{try{if(JSON.parse(fs.readFileSync(CONFIG_FILE,'utf8')).onlineMetadata===false)return}catch{}void enrich(items,generation)},1000);return items})});
+ipcMain.handle('zhd2:library',(_e,add)=>{const next=scanQueue.then(()=>scanLibrary(typeof add==='string'?add:null));scanQueue=next.catch(()=>{});return next.then(items=>{lastItems=items;setTimeout(()=>{if(lastItems===items&&enabled())scheduleMetadata(items)},1000);return items})});
 ipcMain.handle('zhd2:exclude',(_e,id)=>{const state=readLibrary();if(!state.excluded.includes(id))state.excluded.push(id);writeLibrary(state);media.delete(id)});
