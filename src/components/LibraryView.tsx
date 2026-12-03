@@ -78,11 +78,12 @@ export function LibraryView({
       ) {
         continue;
       }
-      const existing = map.get(item.album);
+      const existing = map.get(item.artist+'\u0000'+item.album);
       if (existing) {
         existing.items.push(item);
+        if(!existing.artwork&&item.artwork)existing.artwork=item.artwork;
       } else {
-        map.set(item.album, {
+        map.set(item.artist+'\u0000'+item.album, {
           album: item.album,
           artist: item.artist,
           year: item.year,
@@ -234,7 +235,7 @@ export function LibraryView({
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
             {albums.map((alb) => (
               <div
-                key={alb.album}
+                key={alb.artist+'|'+alb.album}
                 style={{ borderRadius: 'var(--zhd-radius)' }}
                 className="bg-[var(--zhd-surface)] border border-[var(--zhd-border)] overflow-hidden flex flex-col"
               >
