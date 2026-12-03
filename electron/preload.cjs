@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('zhd2Desktop', {
+  library: (folder) => ipcRenderer.invoke('zhd2:library', folder),
+  exclude: (id) => ipcRenderer.invoke('zhd2:exclude', id),
   isDesktop: true,
   platform: process.platform,
   selectFolder: (title) => ipcRenderer.invoke('zhd2:select-folder', title),
