@@ -80,6 +80,7 @@ export default function App() {
     }else{setHydrated(true);void loadLocalMediaItems().then(setLocalItems).finally(()=>setLibraryReady(true))}
   },[]);
   useEffect(()=>{if(hydrated)saveConfig(config)},[config,hydrated]);
+  useEffect(()=>window.zhd2Desktop?.onMetadata(({id,patch})=>setLocalItems(prev=>prev.map(item=>item.id===id?{...item,...patch}:item))),[]);
 
   // Apply Zune/Metro Theme CSS Custom Properties and dark/light class
   useEffect(() => {
