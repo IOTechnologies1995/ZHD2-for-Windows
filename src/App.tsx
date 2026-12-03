@@ -300,6 +300,7 @@ export default function App() {
     if (
       activeSection !== 'now-playing' ||
       config.screensaverTimeoutSec <= 0 ||
+      (currentItem.type === 'video' && isPlaying) ||
       screensaverActive
     ) {
       setIdleSecondsLeft(null);
@@ -332,7 +333,7 @@ export default function App() {
       window.removeEventListener('touchstart', resetIdle);
       window.clearInterval(interval);
     };
-  }, [activeSection, config.screensaverTimeoutSec, screensaverActive]);
+  }, [activeSection, config.screensaverTimeoutSec, screensaverActive, currentItem.type, isPlaying]);
 
   // Global keyboard shortcuts (Space to play/pause when not typing in an input)
   useEffect(() => {
