@@ -1,6 +1,9 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('zhd2Desktop', {
+  refreshMetadata:()=>ipcRenderer.invoke('zhd2:metadata-refresh'),
+  metadataStatus:()=>ipcRenderer.invoke('zhd2:metadata-status'),
+  onMetadataStatus:fn=>{const cb=(_e,v)=>fn(v);ipcRenderer.on('zhd2:metadata-status',cb);return ()=>ipcRenderer.removeListener('zhd2:metadata-status',cb)},
   onMetadata: (fn) => {const cb=(_e,value)=>fn(value);ipcRenderer.on('zhd2:metadata',cb);return ()=>ipcRenderer.removeListener('zhd2:metadata',cb)},
   library: (folder) => ipcRenderer.invoke('zhd2:library', folder),
   exclude: (id) => ipcRenderer.invoke('zhd2:exclude', id),
