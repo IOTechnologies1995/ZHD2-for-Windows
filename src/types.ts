@@ -5,7 +5,8 @@ export type NavSection =
   | 'library'
   | 'now-playing'
   | 'equalizer'
-  | 'customize';
+  | 'customize'
+  | 'about';
 
 export type SurfaceMode = 'dark' | 'light';
 
@@ -15,7 +16,9 @@ export type ScreensaverMode =
   | 'album-mosaic'
   | 'kinetic-type'
   | 'spectrum-ribbon'
-  | 'oled-clock';
+  | 'oled-clock'
+  | 'heritage-desktop'
+  | 'heritage-hd';
 
 export type RepeatMode = 'off' | 'all' | 'one';
 
@@ -80,6 +83,8 @@ export interface ZhdConfig {
 
 export interface MetadataStatus {running:boolean;total:number;processed:number;updated:number;incomplete:number;errors:number;current:string}
 export interface Zhd2DesktopBridge {
+  toggleFullscreen:()=>Promise<boolean>;
+  spotify:(query:string)=>Promise<void>;
   refreshMetadata:()=>Promise<boolean>;
   metadataStatus:()=>Promise<MetadataStatus>;
   onMetadataStatus:(fn:(status:MetadataStatus)=>void)=>()=>void;
