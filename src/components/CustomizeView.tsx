@@ -62,6 +62,7 @@ export function CustomizeView({
           </h1>
         </div>
 
+        <section className="flex flex-col gap-4"><h2 className="font-display text-3xl font-light">visual experience</h2><div className="grid grid-cols-3 gap-4">{([{id:'hd',name:'Zune HD',desc:'OLED black and oversized typography'},{id:'classic',name:'Zune 30GB',desc:'Warm gradients and classic controls'},{id:'metro',name:'Windows 8',desc:'Bold Metro panels and panoramic typography'}] as const).map(v=><button key={v.id} onClick={()=>onUpdateConfig({visualStyle:v.id})} className="p-6 text-left border border-[var(--zhd-border)] bg-[var(--zhd-surface)]"><div className="text-2xl">{v.name}</div><p className="text-sm mt-2">{v.desc}</p>{(config.visualStyle||'hd')===v.id&&<Check className="mt-3 text-[var(--zhd-accent)]"/>}</button>)}</div></section>
         {/* Section 1: Accent Color Schemes */}
         <section className="flex flex-col gap-4">
           <div>
