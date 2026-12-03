@@ -159,6 +159,10 @@ export function ScreensaverOverlay({
     };
   }, [mode, isPlaying, scheme.accent]);
 
+  const [phase,setPhase]=useState(0);
+  useEffect(()=>{if(!mode.startsWith('heritage-'))return;const timer=window.setInterval(()=>setPhase(p=>p+1),8000);return()=>window.clearInterval(timer)},[mode]);
+  const albums=Array.from(new Map(mediaItems.filter(i=>i.type==='audio'&&i.artwork).map(i=>[i.artist+'|'+i.album,i])).values());
+  const wall=albums.length?albums:[currentItem];
   const mosaicArtworks = Array.from({ length: 18 }, (_, idx) => {
     const item = mediaItems[idx % mediaItems.length];
     return { key: `${item.id}-${idx}`, item };
@@ -184,6 +188,8 @@ export function ScreensaverOverlay({
       onMouseMove={bumpHud}
       className="fixed inset-0 z-50 bg-[#070709] text-white overflow-hidden select-none"
     >
+      {mode==='heritage-desktop'&&<div className="absolute inset-0 bg-black"><div className="zhd-heritage-wall" key={phase}>{Array.from({length:40},(_,i)=>{const item=wall[(i+phase*7)%wall.length];return <div key={i} style={{animationDelay:(i%8)*90+'ms'}}><MediaArt src={item.artwork} alt={item.album} className="w-full h-full"/></div>})}</div><div className="absolute inset-0 bg-gradient-to-t from-black via-black/15 to-black/30"/><div key={currentItem.id} className="zhd-heritage-feature absolute bottom-[16%] left-[9%] right-[9%] flex items-end gap-8"><div className="w-[23vw] aspect-square shrink-0 shadow-2xl"><MediaArt src={currentItem.artwork} alt={currentItem.album} className="w-full h-full"/></div><div className="min-w-0"><div className="text-xl text-white/70">now playing</div><div className="text-6xl font-light break-words">{currentItem.title}</div><div className="text-3xl font-light text-white/80">{currentItem.artist}</div><div className="text-xl text-white/60">{currentItem.album}</div></div></div></div>}
+      {mode==='heritage-hd'&&<div className="absolute inset-0 bg-black overflow-hidden"><div className="zhd-hd-ghost" key={phase}>{phase%2?currentItem.album:currentItem.artist}</div><div key={currentItem.id+'-'+phase} className="zhd-hd-feature absolute inset-[10%] flex items-center gap-[6vw]"><div className="w-[32vw] aspect-square shrink-0"><MediaArt src={currentItem.artwork} alt={currentItem.album} className="w-full h-full"/></div><div className="min-w-0"><div className="text-[clamp(24px,4vw,70px)] font-light break-words" style={{color:scheme.accent}}>{currentItem.artist}</div><div className="text-[clamp(32px,5vw,90px)] leading-none font-light break-words">{currentItem.title}</div><div className="text-2xl text-white/60 mt-5">{currentItem.album}</div></div></div></div>}
       {/* Mode 1: Zune Album Mosaic */}
       {mode === 'album-mosaic' && (
         <div className="absolute inset-0">
