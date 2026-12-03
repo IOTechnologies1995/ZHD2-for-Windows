@@ -12,11 +12,15 @@ files:
 extraMetadata:
   main: electron/main.cjs
 win:
+  icon: electron/icon.png
   target:
-    - target: portable
+    - target: nsis
       arch:
         - x64
         - arm64
   artifactName: ZHD2-${version}-${arch}.${ext}
-portable:
-  artifactName: ZHD2-${version}-${arch}.exe
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  artifactName: ZHD2-Setup-${version}-${arch}.exe
