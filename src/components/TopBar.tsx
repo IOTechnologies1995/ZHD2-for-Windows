@@ -20,7 +20,7 @@ export function TopBar({
   onTriggerFolderImport,
 }: TopBarProps) {
   return (
-    <header className="h-14 shrink-0 flex items-center justify-between gap-8 px-6 border-b border-[var(--zhd-border)] bg-[var(--zhd-surface)]">
+    <header className="zhd-topbar h-14 shrink-0 flex items-center justify-between gap-8 px-6 border-b border-[var(--zhd-border)] bg-[var(--zhd-surface)]">
       {/* Zone 1: Single-line Brand Wordmark */}
       <button
         type="button"
@@ -38,8 +38,9 @@ export function TopBar({
             <button
               key={item.id}
               type="button"
+              aria-current={isActive?'page':undefined}
               onClick={() => onNavigate(item.id)}
-              className={`relative py-4 text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`zhd-nav-link relative py-4 text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 isActive
                   ? 'text-[var(--zhd-text)]'
                   : 'text-[var(--zhd-muted)] hover:text-[var(--zhd-text)]'
