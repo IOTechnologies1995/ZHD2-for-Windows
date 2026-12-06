@@ -6,7 +6,7 @@ export type NavSection =
   | 'now-playing'
   | 'equalizer'
   | 'customize'
-  | 'about';
+  | 'about' | 'devices';
 
 export type SurfaceMode = 'dark' | 'light';
 
@@ -90,6 +90,8 @@ export interface Zhd2DesktopBridge {
   onMetadataStatus:(fn:(status:MetadataStatus)=>void)=>()=>void;
   onMetadata: (fn: (value: {id:string;patch:Partial<MediaItem>})=>void)=>()=>void;
   editMetadata: (ids: string[], patch: Partial<MediaItem>) => Promise<boolean>;
+  devices:()=>Promise<{id:string;root:string;name:string;capacity:number;free:number}[]>;
+  syncDevice:(id:string,ids:string[])=>Promise<{id:string;status:string;message?:string}[]>;
   library: (folder?: string) => Promise<MediaItem[]>;
   exclude: (id: string) => Promise<void>;
   isDesktop: boolean;
