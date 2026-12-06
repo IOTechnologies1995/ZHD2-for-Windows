@@ -537,7 +537,7 @@ export default function App() {
           />
         )}
 
-        {activeSection === 'about' && <div className="h-full overflow-auto p-12 max-w-4xl"><h1 className="text-6xl font-light">about ZHD2</h1><p className="mt-5 text-xl">ZHD2 Media Player · 1.5 Release Candidate · 1.5.0-rc.1</p><p className="mt-3 text-[var(--zhd-muted)]">An independent Windows media player inspired by Zune and Metro. Not affiliated with Microsoft or Spotify.</p><blockquote className="mt-12 text-3xl font-light leading-relaxed">“The Zune was released in 2006 with the hope of creating a ecosystem for likeminded music lovers. Unfortunately that idea was scrapped only five years later. This software was created to show that the love for that hope is still alive! #jointhesocial - IO TechTronix (2026)”</blockquote></div>}
+        {activeSection === 'about' && <div className="h-full overflow-auto p-12 max-w-4xl"><h1 className="text-6xl font-light">about ZHD2</h1><p className="mt-5 text-xl">ZHD2 Media Player · Release 1.5 · 1.5.0</p><p className="mt-3 text-[var(--zhd-muted)]">An independent Windows media player inspired by Zune and Metro. Not affiliated with Microsoft or Spotify.</p><blockquote className="mt-12 text-3xl font-light leading-relaxed">“The Zune was released in 2006 with the hope of creating a ecosystem for likeminded music lovers. Unfortunately that idea was scrapped only five years later. This software was created to show that the love for that hope is still alive! #jointhesocial - IO TechTronix (2026)”</blockquote></div>}
         {activeSection === 'now-playing' && (
           <NowPlayingView
             currentItem={currentItem}
