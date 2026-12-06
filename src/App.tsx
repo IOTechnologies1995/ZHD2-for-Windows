@@ -34,6 +34,10 @@ export default function App() {
   const [libraryReady,setLibraryReady]=useState(false);
   const [localItems, setLocalItems] = useState<MediaItem[]>([]);
   const [activeSection, setActiveSection] = useState<NavSection>('quickplay');
+  const [editItem,setEditItem]=useState<MediaItem|null>(null);
+  const [editAlbum,setEditAlbum]=useState(false);
+  const [editError,setEditError]=useState('');
+  const [editBusy,setEditBusy]=useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);
 
   const mediaItems = useMemo(() => [...localItems, ...BUILTIN_MEDIA], [localItems]);
@@ -512,6 +516,7 @@ export default function App() {
           />
         )}
 
+        {activeSection === 'library' && window.zhd2Desktop && currentItem.source==='local' && currentItem.type==='audio' && <button className="px-6 py-2" onClick={()=>{setEditItem({...currentItem});setEditAlbum(false);setEditError('')}}>Edit current track / album</button>}
         {activeSection === 'library' && (
           <LibraryView
             mediaItems={mediaItems}
@@ -610,6 +615,12 @@ export default function App() {
         onOpenEqualizer={() => setActiveSection('equalizer')}
       />
 
+      {editItem && <div role="dialog" aria-label="Edit metadata" className="fixed inset-0 z-40 bg-black/70 flex items-center justify-center"><form className="bg-[var(--zhd-surface)] p-6 w-[480px] max-h-[90vh] overflow-auto flex flex-col gap-3" onSubmit={async e=>{e.preventDefault();if(editBusy)return;setEditBusy(true);setEditError('');try{const original=mediaItems.find(i=>i.id===editItem.id);if(!original)throw Error('Track unavailable');const ids=editAlbum?localItems.filter(i=>i.type==='audio'&&i.album===original.album&&i.artist===original.artist).map(i=>i.id):[editItem.id];const {title,artist,album,genre,year,artwork}=editItem;await window.zhd2Desktop!.editMetadata(ids,{...(!editAlbum?{title}:{}),artist,album,genre,year,artwork});setEditItem(null)}catch(err){setEditError(String(err))}finally{setEditBusy(false)}}}>
+      <h2 className="text-2xl">Edit music information</h2><label><input type="checkbox" checked={editAlbum} onChange={e=>setEditAlbum(e.target.checked)}/> Apply to matching album and artist</label>
+      {(['title','artist','album','genre'] as const).filter(k=>!editAlbum||k!=='title').map(k=><label key={k}>{k}<input className="block w-full bg-[var(--zhd-bg)] p-2" maxLength={500} value={editItem[k]} onChange={e=>setEditItem(prev=>prev?{...prev,[k]:e.target.value}:prev)}/></label>)}
+      <label>Year<input type="number" min={0} max={9999} value={editItem.year} onChange={e=>setEditItem(prev=>prev?{...prev,year:Number(e.target.value)}:prev)}/></label>
+      <label>Artwork<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2900000||!['image/png','image/jpeg','image/webp'].includes(file.type)){setEditError('Choose a PNG, JPEG or WebP under 2.9 MB');return}const reader=new FileReader();reader.onload=()=>setEditItem(prev=>prev?{...prev,artwork:String(reader.result)}:prev);reader.readAsDataURL(file)}}/></label>
+      <p className="text-xs">Saved in ZHD2 library only; original audio files remain unchanged.</p>{editError&&<p role="alert">{editError}</p>}<button disabled={editBusy} type="submit">Save information</button><button disabled={editBusy} type="button" onClick={()=>setEditItem(null)}>Cancel</button></form></div>}
       {/* Fullscreen Now Playing Screensaver Overlay */}
       {screensaverActive && (
         <ScreensaverOverlay
