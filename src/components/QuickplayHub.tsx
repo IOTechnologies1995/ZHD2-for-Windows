@@ -55,7 +55,7 @@ export function QuickplayHub({
     { label: 'videos', count: `${videoItems.length} reels`, action: () => onNavigate('library') },
     { label: 'now playing', count: isPlaying ? 'playing' : 'paused', action: () => onNavigate('now-playing') },
     { label: 'equalizer', count: config.eqEnabled ? 'active' : 'bypass', action: () => onNavigate('equalizer') },
-    { label: 'customize', count: scheme.origin, action: () => onNavigate('customize') },
+    { label: 'customize', count: scheme.name, action: () => onNavigate('customize') },
   ];
 
   if(config.visualStyle!=='metro')return <div className="zhd-panorama h-full overflow-y-auto"><div className="zhd-panorama-menu"><p className="zhd-kicker">ZHD2 / {config.visualStyle==='classic'?'classic':'HD'}</p><h1>quickplay</h1>{zuneMenuLinks.map(link=><button key={link.label} onClick={link.action}><span>{link.label}</span><small>{link.count}</small></button>)}<button onClick={onTriggerFolderImport}><span>add folder</span></button></div><div className="zhd-panorama-content"><button className="zhd-hero" onClick={()=>onNavigate('now-playing')}><MediaArt src={currentItem.artwork} alt={currentItem.title} type={currentItem.type} className="zhd-hero-art"/><div><p>now playing</p><h2>{currentItem.title}</h2><p>{currentItem.artist}</p><p>{currentItem.album}</p></div></button><h2 className="text-3xl font-light mt-8 mb-4">recent</h2><div className="zhd-recent">{(recentItems.length?recentItems:musicItems.slice(0,4)).map(item=><button key={item.id} onClick={()=>onPlayItem(item,true)}><MediaArt src={item.artwork} alt={item.title} type={item.type} className="aspect-square w-full"/><span>{item.title}</span><small>{item.artist}</small></button>)}</div></div></div>;
