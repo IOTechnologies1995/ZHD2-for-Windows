@@ -197,7 +197,8 @@ function publish(status){metadataStatus=status;if(mainWindow&&!mainWindow.isDest
 function enabled(){try{return JSON.parse(fs.readFileSync(CONFIG_FILE,'utf8')).onlineMetadata!==false}catch{return true}}
 function scheduleMetadata(items,force=false){
  const generation=++enrichmentGeneration;
- const tracks=items.filter(i=>i.type==='audio'&&!manualEdits()[i.id]);
+ const overrides=manualEdits();
+ const tracks=items.filter(i=>i.type==='audio'&&!overrides[i.id]);
  publish({running:true,total:tracks.length,processed:0,updated:0,incomplete:0,errors:0,current:''});
  metadataQueue=metadataQueue.catch(()=>{}).then(async()=>{
  if(generation!==enrichmentGeneration)return;
