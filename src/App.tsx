@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { audioPipeline } from './audio/audioPipeline';
 import { getOrGenerateSynthTrackUrl } from './audio/synthEngine';
+import { DevicesView } from './components/DevicesView';
 import { CustomizeView } from './components/CustomizeView';
 import { EqualizerView } from './components/EqualizerView';
 import { LibraryView } from './components/LibraryView';
@@ -34,6 +35,10 @@ export default function App() {
   const [libraryReady,setLibraryReady]=useState(false);
   const [localItems, setLocalItems] = useState<MediaItem[]>([]);
   const [activeSection, setActiveSection] = useState<NavSection>('quickplay');
+  const [editItem,setEditItem]=useState<MediaItem|null>(null);
+  const [editAlbum,setEditAlbum]=useState(false);
+  const [editError,setEditError]=useState('');
+  const [editBusy,setEditBusy]=useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);
 
   const mediaItems = useMemo(() => [...localItems, ...BUILTIN_MEDIA], [localItems]);
@@ -527,11 +532,12 @@ export default function App() {
               void handleImportEntries(entries);
             }}
             onTriggerFolderImport={handleTriggerFolderImport}
+            onEditInfo={(item,album)=>{setEditItem({...item});setEditAlbum(album);setEditError('')}}
             onDeleteLocalItem={handleDeleteLocalItem}
           />
         )}
 
-        {activeSection === 'about' && <div className="h-full overflow-auto p-12 max-w-4xl"><h1 className="text-6xl font-light">about ZHD2</h1><p className="mt-5 text-xl">ZHD2 Media Player · Release 1.0 · 1.0.0</p><p className="mt-3 text-[var(--zhd-muted)]">An independent Windows media player inspired by Zune and Metro. Not affiliated with Microsoft or Spotify.</p><blockquote className="mt-12 text-3xl font-light leading-relaxed">“The Zune was released in 2006 with the hope of creating a ecosystem for likeminded music lovers. Unfortunately that idea was scrapped only five years later. This software was created to show that the love for that hope is still alive! #jointhesocial - IO TechTronix (2026)”</blockquote></div>}
+        {activeSection === 'about' && <div className="h-full overflow-auto p-12 max-w-4xl"><h1 className="text-6xl font-light">about ZHD2</h1><p className="mt-5 text-xl">ZHD2 Media Player · Release 1.5 · 1.5.0</p><p className="mt-3 text-[var(--zhd-muted)]">An independent Windows media player inspired by Zune and Metro. Not affiliated with Microsoft or Spotify.</p><blockquote className="mt-12 text-3xl font-light leading-relaxed">“The Zune was released in 2006 with the hope of creating a ecosystem for likeminded music lovers. Unfortunately that idea was scrapped only five years later. This software was created to show that the love for that hope is still alive! #jointhesocial - IO TechTronix (2026)”</blockquote></div>}
         {activeSection === 'now-playing' && (
           <NowPlayingView
             currentItem={currentItem}
@@ -570,6 +576,7 @@ export default function App() {
           />
         )}
 
+        {activeSection === 'devices' && <DevicesView items={localItems}/>}
         {activeSection === 'customize' && (
           <CustomizeView
             metadataStatus={metadataStatus}
@@ -610,8 +617,14 @@ export default function App() {
         onOpenEqualizer={() => setActiveSection('equalizer')}
       />
 
+      {editItem && <div role="dialog" aria-label="Edit metadata" className="fixed inset-0 z-40 bg-black/70 flex items-center justify-center"><form className="bg-[var(--zhd-surface)] p-6 w-[480px] max-h-[90vh] overflow-auto flex flex-col gap-3" onSubmit={async e=>{e.preventDefault();if(editBusy)return;setEditBusy(true);setEditError('');try{const original=mediaItems.find(i=>i.id===editItem.id);if(!original)throw Error('Track unavailable');const ids=editAlbum?localItems.filter(i=>i.type==='audio'&&i.album===original.album&&i.artist===original.artist).map(i=>i.id):[editItem.id];const {title,artist,album,genre,year,artwork}=editItem;await window.zhd2Desktop!.editMetadata(ids,{...(!editAlbum?{title}:{}),artist,album,genre,year,artwork});setEditItem(null)}catch(err){setEditError(String(err))}finally{setEditBusy(false)}}}>
+      <h2 className="text-2xl">Edit music information</h2><label><input type="checkbox" checked={editAlbum} onChange={e=>setEditAlbum(e.target.checked)}/> Apply to matching album and artist</label>
+      {(['title','artist','album','genre'] as const).filter(k=>!editAlbum||k!=='title').map(k=><label key={k}>{k}<input className="block w-full bg-[var(--zhd-bg)] p-2" maxLength={500} value={editItem[k]} onChange={e=>setEditItem(prev=>prev?{...prev,[k]:e.target.value}:prev)}/></label>)}
+      <label>Year<input type="number" min={0} max={9999} value={editItem.year} onChange={e=>setEditItem(prev=>prev?{...prev,year:Number(e.target.value)}:prev)}/></label>
+      <label>Artwork<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2900000||!['image/png','image/jpeg','image/webp'].includes(file.type)){setEditError('Choose a PNG, JPEG or WebP under 2.9 MB');return}const reader=new FileReader();reader.onload=()=>setEditItem(prev=>prev?{...prev,artwork:String(reader.result)}:prev);reader.readAsDataURL(file)}}/></label>
+      <p className="text-xs">Saved in ZHD2 library only; original audio files remain unchanged.</p>{editError&&<p role="alert">{editError}</p>}<button disabled={editBusy} type="submit">Save information</button><button disabled={editBusy} type="button" onClick={()=>setEditItem(null)}>Cancel</button></form></div>}
       {/* Fullscreen Now Playing Screensaver Overlay */}
-      {screensaverActive && (
+      {screensaverActive && !(currentItem.type==='video' && isPlaying) && (
         <ScreensaverOverlay
           mode={config.screensaverMode}
           currentItem={currentItem}

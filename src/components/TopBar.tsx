@@ -13,6 +13,7 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string }> = [
   { id: 'now-playing', label: 'Now Playing' },
   { id: 'equalizer', label: 'Equalizer' },
   { id: 'customize', label: 'Customize' },
+  { id: 'devices', label: 'Devices' },
   { id: 'about', label: 'About' },
 ];
 

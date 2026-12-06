@@ -6,9 +6,7 @@ directories:
   buildResources: electron
 files:
   - dist/**/*
-  - electron/metadata.cjs
-  - electron/main.cjs
-  - electron/preload.cjs
+  - electron/**/*.cjs
   - package.json
 extraMetadata:
   main: electron/main.cjs
@@ -22,6 +20,13 @@ win:
   artifactName: ZHD2-${version}-${arch}.${ext}
 nsis:
   oneClick: false
+  installerSidebar: electron/installer-sidebar.bmp
+  uninstallerSidebar: electron/installer-sidebar.bmp
+  installerHeader: electron/installer-header.bmp
+  shortcutName: ZHD2 Media Player
+  uninstallDisplayName: ZHD2 Media Player
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   artifactName: ZHD2-Setup-${version}-${arch}.exe

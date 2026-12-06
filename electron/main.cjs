@@ -197,7 +197,8 @@ function publish(status){metadataStatus=status;if(mainWindow&&!mainWindow.isDest
 function enabled(){try{return JSON.parse(fs.readFileSync(CONFIG_FILE,'utf8')).onlineMetadata!==false}catch{return true}}
 function scheduleMetadata(items,force=false){
  const generation=++enrichmentGeneration;
- const tracks=items.filter(i=>i.type==='audio');
+ const overrides=manualEdits();
+ const tracks=items.filter(i=>i.type==='audio'&&!overrides[i.id]);
  publish({running:true,total:tracks.length,processed:0,updated:0,incomplete:0,errors:0,current:''});
  metadataQueue=metadataQueue.catch(()=>{}).then(async()=>{
  if(generation!==enrichmentGeneration)return;
@@ -212,6 +213,7 @@ function scheduleMetadata(items,force=false){
  if(!item.artwork&&item.album!=='Unknown album'&&covers.has(key))patch.artwork=covers.get(key);
  try{let result;for(let attempt=0;attempt<2;attempt++){try{result=await lookup({...item,...patch},path.join(CONFIG_DIR,'metadata-cache'),force);break}catch(e){if(attempt||generation!==enrichmentGeneration)throw e;await new Promise(r=>setTimeout(r,3000))}}Object.assign(patch,result)}catch{error=true}
  if(generation!==enrichmentGeneration||!mainWindow||mainWindow.isDestroyed())return;
+ if(manualEdits()[item.id])continue;
  const merged={...item,...patch};if(merged.artwork&&merged.album!=='Unknown album')covers.set(JSON.stringify([merged.artist,merged.album]),merged.artwork);
  if(Object.keys(patch).length){mainWindow.webContents.send('zhd2:metadata',{id:item.id,patch});Object.assign(item,patch)}
  publish({...metadataStatus,processed:metadataStatus.processed+1,updated:metadataStatus.updated+Number(Object.keys(patch).length>0),incomplete:metadataStatus.incomplete+Number(!merged.artwork||!merged.year||/^Unknown/i.test(merged.album)||/^Unknown/i.test(merged.genre)||/^Unknown/i.test(merged.artist)),errors:metadataStatus.errors+Number(error)});
@@ -233,10 +235,28 @@ async function scanLibrary(add){
  found.push({id,title:c.title|| (parts.length>1?parts.slice(1).join(' - '):name),artist:c.artist||(parts.length>1?parts[0]:'Unknown artist'),album:c.album||'Unknown album',genre:c.genre?.join(', ')||'Unknown',year:c.year||0,duration:f.duration||0,type,format:ext.slice(1).toUpperCase(),bitrate:f.bitrate?Math.round(f.bitrate/1000)+' kbps':'Unknown',artwork,source:'local',objectUrl:baseURL+'/media/'+id+'?token='+token,fileName:e.name,fileSize:stat.size,folderName:path.basename(dir),addedAt:stat.mtimeMs});
  }catch{}
  }}
- for(const dir of state.folders)await walk(dir);return found;
+ for(const dir of state.folders)await walk(dir);const edits=manualEdits();return found.map(item=>({...item,...edits[item.id]}));
 }
 ipcMain.handle('zhd2:library',(_e,add)=>{const next=scanQueue.then(()=>scanLibrary(typeof add==='string'?add:null));scanQueue=next.catch(()=>{});return next.then(items=>{lastItems=items;setTimeout(()=>{if(lastItems===items&&enabled())scheduleMetadata(items)},1000);return items})});
 ipcMain.handle('zhd2:exclude',(_e,id)=>{const state=readLibrary();if(!state.excluded.includes(id))state.excluded.push(id);writeLibrary(state);media.delete(id)});
 
 ipcMain.handle('zhd2:fullscreen',()=>{if(!mainWindow||mainWindow.isDestroyed())return false;mainWindow.setFullScreen(!mainWindow.isFullScreen());return mainWindow.isFullScreen()});
 ipcMain.handle('zhd2:spotify',(_e,query)=>{if(typeof query!=='string'||!query.trim()||query.length>500)return;return shell.openExternal('https://open.spotify.com/search/'+encodeURIComponent(query))});
+
+const editsFile=path.join(CONFIG_DIR,'manual-metadata.json');
+function manualEdits(){try{return JSON.parse(fs.readFileSync(editsFile,'utf8'))}catch(e){if(e.code==='ENOENT')return {};throw e}}
+ipcMain.handle('zhd2:edit-metadata',(_e,ids,patch)=>{
+ if(!Array.isArray(ids)||!ids.length||ids.length>10000||!patch||typeof patch!=='object')throw Error('Invalid edit');
+ const clean={};for(const key of ['title','artist','album','genre'])if(typeof patch[key]==='string'&&patch[key].length<=500)clean[key]=patch[key].trim();
+ if(Number.isInteger(patch.year)&&patch.year>=0&&patch.year<=9999)clean.year=patch.year;
+ if(typeof patch.artwork==='string'&&patch.artwork.length<=4000000&&(patch.artwork===''||/^data:image[/](png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(patch.artwork)))clean.artwork=patch.artwork;
+ if(!Object.keys(clean).length)throw Error('No valid metadata');
+ const targets=ids.map(id=>lastItems.find(i=>i.id===id&&i.type==='audio'));if(targets.some(i=>!i))throw Error('Track unavailable');
+ const edits=manualEdits();for(const item of targets)edits[item.id]={...edits[item.id],...clean};
+ ensureConfigDir();fs.writeFileSync(editsFile+'.tmp',JSON.stringify(edits));fs.renameSync(editsFile+'.tmp',editsFile);
+ for(const item of targets){Object.assign(item,clean);mainWindow?.webContents.send('zhd2:metadata',{id:item.id,patch:clean})}return true;
+});
+
+const deviceSync=require('./device-sync.cjs');
+ipcMain.handle('zhd2:devices',()=>deviceSync.devices());
+ipcMain.handle('zhd2:sync-device',(_e,id,ids)=>deviceSync.sync(id,ids,lastItems,media));

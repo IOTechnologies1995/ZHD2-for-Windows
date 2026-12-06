@@ -37,6 +37,7 @@ export function ScreensaverOverlay({
   const [oledOffset, setOledOffset] = useState({ x: 0, y: 0 });
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hudTimerRef = useRef<number | null>(null);
+  const pointerOrigin = useRef<{x:number;y:number} | null>(null);
 
   // Live clock for OLED & Mosaic modes
   useEffect(() => {
@@ -59,10 +60,12 @@ export function ScreensaverOverlay({
   // Escape exits screensaver
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onExit();
+      e.preventDefault();
+      e.stopPropagation();
+      onExit();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [onExit]);
 
   // Auto-hide bottom HUD after 3.5 seconds of no pointer movement
@@ -185,7 +188,12 @@ export function ScreensaverOverlay({
     <div
       role="dialog"
       aria-label="ZHD2 Now Playing Screensaver"
-      onMouseMove={bumpHud}
+      onPointerMove={(e) => {
+        const point = {x:e.clientX,y:e.clientY};
+        if (!pointerOrigin.current) pointerOrigin.current = point;
+        if (Math.hypot(point.x-pointerOrigin.current.x, point.y-pointerOrigin.current.y) >= 4 || Math.hypot(e.movementX,e.movementY) >= 4) onExit();
+      }}
+      onClickCapture={(e) => { e.preventDefault(); e.stopPropagation(); onExit(); }}
       className="fixed inset-0 z-50 bg-[#070709] text-white overflow-hidden select-none"
     >
       {mode==='heritage-desktop'&&<div className="absolute inset-0 bg-black"><div className="zhd-heritage-wall" key={phase}>{Array.from({length:40},(_,i)=>{const item=wall[(i+phase*7)%wall.length];return <div key={i} style={{animationDelay:(i%8)*90+'ms'}}><MediaArt src={item.artwork} alt={item.album} className="w-full h-full"/></div>})}</div><div className="absolute inset-0 bg-gradient-to-t from-black via-black/15 to-black/30"/><div key={currentItem.id} className="zhd-heritage-feature absolute bottom-[16%] left-[9%] right-[9%] flex items-end gap-8"><div className="w-[23vw] aspect-square shrink-0 shadow-2xl"><MediaArt src={currentItem.artwork} alt={currentItem.album} className="w-full h-full"/></div><div className="min-w-0"><div className="text-xl text-white/70">now playing</div><div className="text-6xl font-light break-words">{currentItem.title}</div><div className="text-3xl font-light text-white/80">{currentItem.artist}</div><div className="text-xl text-white/60">{currentItem.album}</div></div></div></div>}
