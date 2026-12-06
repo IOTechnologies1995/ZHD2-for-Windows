@@ -89,6 +89,7 @@ export interface Zhd2DesktopBridge {
   metadataStatus:()=>Promise<MetadataStatus>;
   onMetadataStatus:(fn:(status:MetadataStatus)=>void)=>()=>void;
   onMetadata: (fn: (value: {id:string;patch:Partial<MediaItem>})=>void)=>()=>void;
+  editMetadata: (ids: string[], patch: Partial<MediaItem>) => Promise<boolean>;
   library: (folder?: string) => Promise<MediaItem[]>;
   exclude: (id: string) => Promise<void>;
   isDesktop: boolean;
