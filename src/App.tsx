@@ -537,7 +537,7 @@ export default function App() {
           />
         )}
 
-        {activeSection === 'about' && <div className="h-full overflow-auto p-12 max-w-4xl"><h1 className="text-6xl font-light">about ZHD2</h1><p className="mt-5 text-xl">ZHD2 Media Player · Release 1.0 · 1.0.0</p><p className="mt-3 text-[var(--zhd-muted)]">An independent Windows media player inspired by Zune and Metro. Not affiliated with Microsoft or Spotify.</p><blockquote className="mt-12 text-3xl font-light leading-relaxed">“The Zune was released in 2006 with the hope of creating a ecosystem for likeminded music lovers. Unfortunately that idea was scrapped only five years later. This software was created to show that the love for that hope is still alive! #jointhesocial - IO TechTronix (2026)”</blockquote></div>}
+        {activeSection === 'about' && <div className="h-full overflow-auto p-12 max-w-4xl"><h1 className="text-6xl font-light">about ZHD2</h1><p className="mt-5 text-xl">ZHD2 Media Player · 1.1 Alpha 1 · 1.1.0-alpha.1</p><p className="mt-3 text-[var(--zhd-muted)]">An independent Windows media player inspired by Zune and Metro. Not affiliated with Microsoft or Spotify.</p><blockquote className="mt-12 text-3xl font-light leading-relaxed">“The Zune was released in 2006 with the hope of creating a ecosystem for likeminded music lovers. Unfortunately that idea was scrapped only five years later. This software was created to show that the love for that hope is still alive! #jointhesocial - IO TechTronix (2026)”</blockquote></div>}
         {activeSection === 'now-playing' && (
           <NowPlayingView
             currentItem={currentItem}
@@ -624,7 +624,7 @@ export default function App() {
       <label>Artwork<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2900000||!['image/png','image/jpeg','image/webp'].includes(file.type)){setEditError('Choose a PNG, JPEG or WebP under 2.9 MB');return}const reader=new FileReader();reader.onload=()=>setEditItem(prev=>prev?{...prev,artwork:String(reader.result)}:prev);reader.readAsDataURL(file)}}/></label>
       <p className="text-xs">Saved in ZHD2 library only; original audio files remain unchanged.</p>{editError&&<p role="alert">{editError}</p>}<button disabled={editBusy} type="submit">Save information</button><button disabled={editBusy} type="button" onClick={()=>setEditItem(null)}>Cancel</button></form></div>}
       {/* Fullscreen Now Playing Screensaver Overlay */}
-      {screensaverActive && (
+      {screensaverActive && !(currentItem.type==='video' && isPlaying) && (
         <ScreensaverOverlay
           mode={config.screensaverMode}
           currentItem={currentItem}
