@@ -3,7 +3,7 @@ name: Build ZHD2 for Windows
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'development/1.1-alpha1']
     paths:
       - 'src/**'
       - 'electron/**'
@@ -39,6 +39,11 @@ jobs:
         shell: pwsh
         run: |
           npm install --no-audit --no-fund
+
+      - name: Check Electron syntax
+        shell: pwsh
+        run: |
+          Get-ChildItem electron/*.cjs | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { throw 'Electron syntax check failed' } }
 
       - name: Build application
         run: npm run build
