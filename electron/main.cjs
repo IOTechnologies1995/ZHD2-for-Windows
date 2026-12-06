@@ -249,7 +249,7 @@ ipcMain.handle('zhd2:edit-metadata',(_e,ids,patch)=>{
  if(!Array.isArray(ids)||!ids.length||ids.length>10000||!patch||typeof patch!=='object')throw Error('Invalid edit');
  const clean={};for(const key of ['title','artist','album','genre'])if(typeof patch[key]==='string'&&patch[key].length<=500)clean[key]=patch[key].trim();
  if(Number.isInteger(patch.year)&&patch.year>=0&&patch.year<=9999)clean.year=patch.year;
- if(typeof patch.artwork==='string'&&patch.artwork.length<=4000000&&(/^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(patch.artwork)||patch.artwork===''))clean.artwork=patch.artwork;
+ if(typeof patch.artwork==='string'&&patch.artwork.length<=4000000&&(patch.artwork===''||/^data:image[/](png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(patch.artwork)))clean.artwork=patch.artwork;
  if(!Object.keys(clean).length)throw Error('No valid metadata');
  const targets=ids.map(id=>lastItems.find(i=>i.id===id&&i.type==='audio'));if(targets.some(i=>!i))throw Error('Track unavailable');
  const edits=manualEdits();for(const item of targets)edits[item.id]={...edits[item.id],...clean};
