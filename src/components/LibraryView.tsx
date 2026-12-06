@@ -6,6 +6,7 @@ import {
   Heart,
   Music,
   Play,
+  Pencil,
   Search,
   Trash2,
   Upload,
@@ -27,6 +28,7 @@ interface LibraryViewProps {
   onImportFiles: (files: FileList | null) => void;
   onImportEntries: (entries: ImportedFileEntry[]) => void;
   onTriggerFolderImport: () => void;
+  onEditInfo: (item: MediaItem, album: boolean) => void;
   onDeleteLocalItem: (id: string) => void;
 }
 
@@ -41,7 +43,10 @@ export function LibraryView({
   onImportEntries,
   onTriggerFolderImport,
   onDeleteLocalItem,
+  onEditInfo,
 }: LibraryViewProps) {
+  const [menu,setMenu]=useState<{item:MediaItem;album:boolean;x:number;y:number}|null>(null);
+  const canEdit=(item:MediaItem)=>!!window.zhd2Desktop&&item.source==='local'&&item.type==='audio';
   const [activeTab, setActiveTab] = useState<PivotTab>('songs');
   const [query, setQuery] = useState('');
   const [isDragging, setIsDragging] = useState(false);
@@ -236,6 +241,7 @@ export function LibraryView({
             {albums.map((alb) => (
               <div
                 key={alb.artist+'|'+alb.album}
+                onContextMenu={e=>{const item=alb.items.find(canEdit);if(item){e.preventDefault();setMenu({item,album:true,x:e.clientX,y:e.clientY})}}}
                 style={{ borderRadius: 'var(--zhd-radius)' }}
                 className="bg-[var(--zhd-surface)] border border-[var(--zhd-border)] overflow-hidden flex flex-col"
               >
@@ -261,6 +267,7 @@ export function LibraryView({
                     <p className="text-xs text-[var(--zhd-muted)] truncate">
                       {alb.artist} · {alb.year} · {alb.items.length} tracks
                     </p>
+                    {alb.items.some(canEdit)&&<button type="button" className="mt-2 flex gap-2 items-center px-3 py-2 bg-[var(--zhd-accent)] text-[var(--zhd-accent-fg)] hover:bg-[var(--zhd-accent-hover)] cursor-pointer" onClick={()=>onEditInfo(alb.items.find(canEdit)!,true)}><Pencil className="w-4 h-4"/> Edit album info</button>}
                   </div>
                 </div>
               </div>
@@ -427,6 +434,7 @@ export function LibraryView({
                       const isFav = favoriteIds.includes(item.id);
                       return (
                         <tr
+                          onContextMenu={e=>{if(canEdit(item)){e.preventDefault();setMenu({item,album:false,x:e.clientX,y:e.clientY})}}}
                           key={item.id}
                           className={`group transition-colors ${
                             isCurrent
@@ -488,6 +496,7 @@ export function LibraryView({
                           </td>
                           <td className="py-2.5 px-4 text-right">
                             <div className="inline-flex items-center gap-2">
+                              {canEdit(item)&&<button type="button" title="Edit track info" className="flex items-center gap-1 px-2 py-1 bg-[var(--zhd-accent)] text-[var(--zhd-accent-fg)] hover:bg-[var(--zhd-accent-hover)] cursor-pointer" onClick={()=>onEditInfo(item,false)}><Pencil className="w-4 h-4"/> Edit</button>}
                               <button
                                 type="button"
                                 onClick={() => onToggleFavorite(item.id)}
@@ -522,6 +531,7 @@ export function LibraryView({
           </>
         )}
       </div>
+      {menu&&<div className="fixed inset-0 z-30" onClick={()=>setMenu(null)} onContextMenu={e=>{e.preventDefault();setMenu(null)}}><div role="menu" className="fixed bg-[var(--zhd-surface)] border border-[var(--zhd-border)] shadow-xl p-2" style={{left:Math.max(0,Math.min(menu.x,window.innerWidth-200)),top:Math.max(0,Math.min(menu.y,window.innerHeight-100))}}><button role="menuitem" className="block p-3 hover:bg-[var(--zhd-surface-2)]" onClick={()=>{onEditInfo(menu.item,menu.album);setMenu(null)}}>{menu.album?'Edit Album Info':'Edit Track Info'}</button></div></div>}
     </div>
   );
 }
