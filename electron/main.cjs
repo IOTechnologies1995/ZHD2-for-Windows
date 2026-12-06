@@ -255,3 +255,7 @@ ipcMain.handle('zhd2:edit-metadata',(_e,ids,patch)=>{
  ensureConfigDir();fs.writeFileSync(editsFile+'.tmp',JSON.stringify(edits));fs.renameSync(editsFile+'.tmp',editsFile);
  for(const item of targets){Object.assign(item,clean);mainWindow?.webContents.send('zhd2:metadata',{id:item.id,patch:clean})}return true;
 });
+
+const deviceSync=require('./device-sync.cjs');
+ipcMain.handle('zhd2:devices',()=>deviceSync.devices());
+ipcMain.handle('zhd2:sync-device',(_e,id,ids)=>deviceSync.sync(id,ids,lastItems,media));
