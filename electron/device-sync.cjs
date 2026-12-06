@@ -22,14 +22,14 @@ async function sync(deviceId,ids,items,media){
  try{for(const id of new Set(ids)){let temp;try{
  const d=(await devices()).find(x=>x.id===deviceId);if(!d)throw Error('Device disconnected');
  const item=items.find(i=>i.id===id&&i.type==='audio');const source=media.get(id);if(!item||!source)throw Error('Track unavailable');
- const stat=await fs.stat(source.path);if(stat.size>d.free)throw Error('Insufficient space');
+ const stat=await fs.stat(source.path);if(stat.size*2>d.free)throw Error('Insufficient space for verified transfer');
  const root=await fs.realpath(d.root);const dir=await directory(root,['Music',safe(item.artist),safe(item.album)]);
  const dest=path.join(dir,safe(path.basename(source.path,source.ext))+source.ext);
  try{const existing=await fs.lstat(dest);if(existing.isFile()&&!existing.isSymbolicLink()&&existing.size===stat.size&&await hash(dest)===await hash(source.path)){results.push({id,status:'duplicate'});continue}throw Error('Destination exists; not overwritten')}catch(e){if(e.code!=='ENOENT')throw e}
  temp=path.join(dir,'.zhd2-'+randomUUID()+'.partial');await fs.copyFile(source.path,temp,1);
  if(await hash(temp)!==await hash(source.path))throw Error('Verification failed');
  if(!(await devices()).some(x=>x.id===deviceId))throw Error('Device disconnected');
- await fs.copyFile(temp,dest,1);await fs.unlink(temp);temp=undefined;results.push({id,status:'copied'});
+ await fs.copyFile(temp,dest,1);if(await hash(dest)!==await hash(temp))throw Error('Final copy verification failed');await fs.unlink(temp);temp=undefined;results.push({id,status:'copied'});
  }catch(e){if(temp){try{if((await devices()).some(x=>x.id===deviceId))await fs.unlink(temp)}catch{}}results.push({id,status:'error',message:String(e.message||e)})}}return results}finally{busy=false}
 }
 module.exports={devices,sync};
