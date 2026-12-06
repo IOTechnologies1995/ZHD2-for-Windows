@@ -59,6 +59,9 @@ jobs:
           $g.DrawLines($p,[System.Drawing.Point[]]@([System.Drawing.Point]::new(48,55),[System.Drawing.Point]::new(205,55),[System.Drawing.Point]::new(48,201),[System.Drawing.Point]::new(205,201)))
           $b.Save((Join-Path $PWD 'electron/icon.png'),[System.Drawing.Imaging.ImageFormat]::Png)
           $p.Dispose();$g.Dispose();$b.Dispose()
+      - name: Generate installer branding
+        shell: pwsh
+        run: ./scripts/installer-branding.ps1
       - name: Package Windows installers
         run: npx electron-builder --win nsis --x64 --arm64 --config electron-builder.yml --publish never
 
