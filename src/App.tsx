@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { audioPipeline } from './audio/audioPipeline';
 import { getOrGenerateSynthTrackUrl } from './audio/synthEngine';
+import { DevicesView } from './components/DevicesView';
 import { CustomizeView } from './components/CustomizeView';
 import { EqualizerView } from './components/EqualizerView';
 import { LibraryView } from './components/LibraryView';
@@ -575,6 +576,7 @@ export default function App() {
           />
         )}
 
+        {activeSection === 'devices' && <DevicesView items={localItems}/>}
         {activeSection === 'customize' && (
           <CustomizeView
             metadataStatus={metadataStatus}
